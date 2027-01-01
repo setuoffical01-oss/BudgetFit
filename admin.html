@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><meta name="robots" content="noindex"><title>BudgetFit admin</title></head><body>
+<header><h1>BudgetFit admin</h1><p>Add or edit, then download products.js and upload it</p></header><main>
+<form id="form"><input name="name" placeholder="Product name" required><input name="price" type="number" min="1" placeholder="Price in ₹" required>
+<input name="link" type="url" placeholder="Your affiliate link (https://)" required><input name="look" placeholder="Reel or look name">
+<select name="who"><option>Girls</option><option>Boys</option></select><select name="type"><option>Tops</option><option>Bottoms</option><option>Dresses</option><option>Footwear</option><option>Accessories</option></select>
+<label>Photo <input name="photo" type="file" accept="image/*"></label><button class="primary" id="save">Add product</button></form>
+<div class="bar"><button class="primary" id="down">⬇ Download products.js</button><button id="reset">Discard draft</button></div><p id="msg" role="status"></p><div class="grid" id="grid"></div></main>
+<script src="products.js"></script><script>
+const $=id=>document.getElementById(id),F=$('form'),K='bf-draft';let P=(window.PRODUCTS||[]).slice(),edit=null;
+try{const d=JSON.parse(localStorage.getItem(K));if(d){P=d;$('msg').textContent='Showing your saved draft.'}}catch(e){}
+const keep=()=>{try{localStorage.setItem(K,JSON.stringify(P));$('msg').textContent='Draft saved. Not live until you upload products.js.'}catch(e){$('msg').textContent='Draft could not be saved here. Download products.js now.'}};
+function shrink(file){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,600/i.width),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};i.onerror=no;i.src=URL.createObjectURL(file)})}
+function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b}
+function draw(){$('grid').replaceChildren(...P.slice().reverse().map(p=>{const c=document.createElement('article');c.className='card';const i=new Image();i.src=p.image;i.alt=p.name;const d=document.createElement('div'),h=document.createElement('h3');h.textContent=p.name+' · ₹'+p.price;
+d.append(h,btn('Edit',()=>{edit=p.id;for(const k of ['name','price','link','look','who','type'])F[k].value=p[k];$('save').textContent='Save changes';scrollTo(0,0)}),btn('Delete',()=>{if(confirm('Delete '+p.name+'?')){P=P.filter(x=>x!==p);keep();draw()}}));c.append(i,d);return c}))}
+F.onsubmit=async e=>{e.preventDefault();const old=P.find(x=>x.id===edit),file=F.photo.files[0];if(!file&&!old){$('msg').textContent='Choose a photo.';return}
+if(!F.link.value.startsWith('https://')){$('msg').textContent='The link must start with https://';return}
+let image;try{image=file?await shrink(file):old.image}catch(x){$('msg').textContent='That photo could not be read. Try a JPG or PNG.';return}
+const p={id:old?old.id:Date.now(),name:F.name.value,price:+F.price.value,who:F.who.value,type:F.type.value,look:F.look.value,link:F.link.value,image};
+if(old)P[P.indexOf(old)]=p;else P.push(p);edit=null;F.reset();$('save').textContent='Add product';keep();draw()};
+$('down').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.PRODUCTS = '+JSON.stringify(P)+';\n'],{type:'text/javascript'}));a.download='products.js';a.click()};
+$('reset').onclick=()=>{if(confirm('Discard draft and reload the uploaded products?')){try{localStorage.removeItem(K)}catch(e){}location.reload()}};
+draw();
+</script></body></html>
